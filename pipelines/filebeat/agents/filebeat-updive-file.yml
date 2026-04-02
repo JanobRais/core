@@ -1,0 +1,323 @@
+# ============================================================
+# Filebeat Config — UpDive File Agent (Universal)
+# Logstash filebeat pipeline (port 5046) ga yuboradi
+# ============================================================
+
+fields:
+  agent_id: ${AGENT_ID:0}
+  agent_token: ${AGENT_TOKEN:unknown}
+fields_under_root: true
+
+filebeat.config.modules:
+  path: ${path.config}/modules.d/*.yml
+  reload.enabled: false
+
+filebeat.inputs:
+
+  # =========================================================
+  # 1. UpDiver Application Logs
+  # =========================================================
+  - type: filestream
+    id: updiver-logs
+    enabled: true
+    paths:
+      - /var/log/updiver/*.log
+    fields:
+      log_type: updiver
+      event:
+        dataset: updive.file
+    prospector.scanner.check_interval: 1s
+    backoff.init: 1s
+    backoff.max: 10s
+    close.on_state_change.inactive: 5m
+    ignore_older: 24h
+
+  # =========================================================
+  # 2. Linux Auth Logs (SSH kirish + sudo)
+  # =========================================================
+  - type: filestream
+    id: linux-auth
+    enabled: true
+    paths:
+      - /var/log/auth.log*
+      - /var/log/secure*          # RHEL/CentOS uchun
+    exclude_files: ['\.gz$']
+    fields:
+      event:
+        dataset: linux.auth
+    prospector.scanner.check_interval: 5s
+    backoff.init: 1s
+    backoff.max: 10s
+    close.on_state_change.inactive: 5m
+    ignore_older: 24h
+
+  # =========================================================
+  # 3. MongoDB Logs
+  # =========================================================
+  - type: filestream
+    id: mongodb-logs
+    enabled: true
+    paths:
+      - /var/log/mongodb/mongod.log*
+      - /var/log/mongodb/*.log*
+    exclude_files: ['\.gz$']
+    fields:
+      event:
+        dataset: mongodb.log
+    prospector.scanner.check_interval: 5s
+    backoff.init: 1s
+    backoff.max: 10s
+    close.on_state_change.inactive: 5m
+    ignore_older: 24h
+
+  # =========================================================
+  # 4. Nginx Access Logs
+  # =========================================================
+  - type: filestream
+    id: nginx-access
+    enabled: true
+    paths:
+      - /var/log/nginx/access.log*
+    exclude_files: ['\.gz$']
+    fields:
+      event:
+        dataset: nginx.access
+    prospector.scanner.check_interval: 1s
+    backoff.init: 1s
+    backoff.max: 10s
+    close.on_state_change.inactive: 5m
+    ignore_older: 24h
+
+  # =========================================================
+  # 5. Nginx Error Logs
+  # =========================================================
+  - type: filestream
+    id: nginx-error
+    enabled: true
+    paths:
+      - /var/log/nginx/error.log*
+    exclude_files: ['\.gz$']
+    fields:
+      event:
+        dataset: nginx.error
+    prospector.scanner.check_interval: 1s
+    backoff.init: 1s
+    backoff.max: 10s
+    close.on_state_change.inactive: 5m
+    ignore_older: 24h
+
+  # =========================================================
+  # 6. Apache Access Logs
+  # =========================================================
+  - type: filestream
+    id: apache-access
+    enabled: true
+    paths:
+      - /var/log/apache2/access.log*
+      - /var/log/httpd/access_log*
+    exclude_files: ['\.gz$']
+    fields:
+      event:
+        dataset: apache.access
+    prospector.scanner.check_interval: 5s
+    backoff.init: 1s
+    backoff.max: 10s
+    close.on_state_change.inactive: 5m
+    ignore_older: 24h
+
+  # =========================================================
+  # 7. Apache Error Logs
+  # =========================================================
+  - type: filestream
+    id: apache-error
+    enabled: true
+    paths:
+      - /var/log/apache2/error.log*
+      - /var/log/httpd/error_log*
+    exclude_files: ['\.gz$']
+    fields:
+      event:
+        dataset: apache.error
+    prospector.scanner.check_interval: 5s
+    backoff.init: 1s
+    backoff.max: 10s
+    close.on_state_change.inactive: 5m
+    ignore_older: 24h
+
+  # =========================================================
+  # 8. Suricata EVE JSON Logs
+  # =========================================================
+  - type: filestream
+    id: suricata-eve
+    enabled: true
+    paths:
+      - /var/log/suricata/eve.json*
+    exclude_files: ['\.gz$']
+    tags: ["suricata"]
+    fields:
+      event:
+        dataset: suricata.eve
+    prospector.scanner.check_interval: 1s
+    backoff.init: 1s
+    backoff.max: 10s
+    close.on_state_change.inactive: 5m
+    ignore_older: 24h
+
+  # =========================================================
+  # 9. Django App Logs (shaffof_yul)
+  # =========================================================
+  - type: filestream
+    id: django-shaffof-yul
+    enabled: true
+    paths:
+      - /var/log/shaffof_yul/*.log
+      - /var/log/shaffof_yul/**/*.log
+    exclude_files: ['\.gz$']
+    fields:
+      event:
+        dataset: django.app
+    # Multiline: Traceback va zanjir xatolar uchun
+    # Yangi event: HTTP status bilan boshlanuvchi satr
+    parsers:
+      - multiline:
+          type: pattern
+          pattern: '^(Unauthorized|Forbidden|Internal Server Error|Not Found|Bad Request|Method Not Allowed|Bad Gateway|Service Unavailable)'
+          negate: true
+          match: after
+          max_lines: 200
+          timeout: 5s
+    prospector.scanner.check_interval: 5s
+    backoff.init: 1s
+    backoff.max: 10s
+    close.on_state_change.inactive: 5m
+    ignore_older: 24h
+
+  # =========================================================
+  # 10. PostgreSQL Logs
+  # =========================================================
+  - type: filestream
+    id: postgresql-logs
+    enabled: true
+    paths:
+      - /var/log/postgresql/postgresql-*.log*
+      - /var/log/postgresql/*.log*
+    exclude_files: ['\.gz$']
+    fields:
+      event:
+        dataset: postgresql.log
+    # DETAIL/STATEMENT/HINT/CONTEXT satrlar oldingi EVENT ga birlashadi
+    parsers:
+      - multiline:
+          type: pattern
+          pattern: '^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d+ UTC \['
+          negate: true
+          match: after
+          max_lines: 50
+          timeout: 3s
+    prospector.scanner.check_interval: 5s
+    backoff.init: 1s
+    backoff.max: 10s
+    close.on_state_change.inactive: 5m
+    ignore_older: 24h
+
+  # =========================================================
+  # 11. WAF / Nginx ModSecurity Logs
+  # =========================================================
+  - type: filestream
+    id: waf-modsecurity
+    enabled: true
+    paths:
+      - /var/log/alp2ban/for_fail2ban.log
+      - /var/log/nginx/modsec_audit.log*
+    fields:
+      event:
+        dataset: nginx.waf
+    prospector.scanner.check_interval: 1s
+    backoff.init: 1s
+    backoff.max: 10s
+    close.on_state_change.inactive: 5m
+    ignore_older: 24h
+
+  # =========================================================
+  # 12. NPM (Nginx Proxy Manager) Access Logs
+  # =========================================================
+  - type: filestream
+    id: npm-access
+    enabled: true
+    paths:
+      - /home/npm/npm/data/logs/*_access.log
+    exclude_files: ['\.gz$']
+    tags: ["npm-access"]
+    fields:
+      event:
+        dataset: npm.access
+    prospector.scanner.fingerprint.enabled: true
+    prospector.scanner.fingerprint.offset: 0
+    prospector.scanner.fingerprint.length: 64
+    prospector.scanner.check_interval: 1s
+    backoff.init: 1s
+    backoff.max: 10s
+    close.on_state_change.inactive: 5m
+    ignore_older: 720h
+
+  # =========================================================
+  # 13. NPM (Nginx Proxy Manager) Error Logs
+  # =========================================================
+  - type: filestream
+    id: npm-error
+    enabled: true
+    paths:
+      - /home/npm/npm/data/logs/*_error.log
+    exclude_files: ['\.gz$']
+    tags: ["npm-error"]
+    fields:
+      event:
+        dataset: npm.error
+    prospector.scanner.fingerprint.enabled: true
+    prospector.scanner.fingerprint.offset: 0
+    prospector.scanner.fingerprint.length: 64
+    prospector.scanner.check_interval: 1s
+    backoff.init: 1s
+    backoff.max: 10s
+    close.on_state_change.inactive: 5m
+    ignore_older: 720h
+
+filebeat.registry.path: /var/lib/updive/filebeat/registry
+
+# ---- Logging ----
+logging.level: info
+logging.to_files: true
+logging.json: false
+logging.files:
+  path: /var/log/updiver
+  name: filebeat.log
+  keepfiles: 7
+  permissions: 0644
+
+# ---- Output: Logstash ----
+output.logstash:
+  hosts: ["172.16.0.62:5046"]
+  worker: 2
+  bulk_max_size: 2048
+  compression_level: 3
+  ssl.enabled: false
+
+# ---- Processors (barcha inputlarga tegishli umumiy metadata) ----
+processors:
+  - add_host_metadata: null
+  - add_cloud_metadata: null
+  - add_docker_metadata: null
+  - add_kubernetes_metadata: null
+  - add_locale: null
+  - add_fields:
+      target: ""
+      fields:
+        agent.type: updive-file
+        data_stream.namespace: main
+        ecs.version: "8.11.0"
+
+# ---- Queue ----
+queue.mem:
+  events: 4096
+  flush.min_events: 512
+  flush.timeout: 1s

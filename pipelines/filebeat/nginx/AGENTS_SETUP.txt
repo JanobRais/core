@@ -1,0 +1,15 @@
+Root nginx ingestion setup
+==========================
+
+Where it runs
+- ROOT pipeline listens on beats port 5044 (see `00-inputs.conf`).
+- Nginx parsing runs in `nginx/20-filters.conf` when:
+  - Filebeat sets `event.dataset` to `nginx.access` or `nginx.error`, OR
+  - tags include `nginx-access` / `nginx-error`.
+
+Recommended Filebeat config
+- See: `nginx/FILEBEAT_SETUP.txt`
+
+Expected indices
+- `logs-nginx.access-main-YYYY.MM.dd`
+- `logs-nginx.error-main-YYYY.MM.dd`

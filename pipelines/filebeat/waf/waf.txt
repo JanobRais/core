@@ -1,0 +1,19 @@
+# Filebeat konfiguratsiyasi WAF (Nginx ModSecurity) uchun
+
+Nginx ModSecurity (WAF) loglarini Logstashga yuborish uchun quyidagi sozlamalarni `filebeat.yml` ga qo'shing.
+
+- type: log
+  enabled: true
+  paths:
+    - /var/log/alp2ban/for_fail2ban.log
+  fields:
+    event.dataset: nginx.waf
+    # Yoki: nginx.modsecurity (ikkalasi ham ishlaydi)
+  
+  # "fields" ichidagi ma'lumotlarni ildizga (root) ko'tarish.
+  fields_under_root: true
+
+
+
+
+

@@ -1,0 +1,39 @@
+# =============================================================================
+# Logstash Pipelines — pipelines.yml
+# Native o'rnatish uchun moslashtirilgan (core papkasidan ishlash uchun)
+# 
+# DIQQAT: 
+# install-elk.sh va deploy-pipelines.sh striptlari qayerdan ishga tushirilsa,
+# /etc/logstash/pipelines.yml ni *o'zlari avtomatik o'sha joriy papkaga 
+# (dinamik absolute path orqali)* yo'naltirib qayta yozadilar.
+# 
+# Quyidagi qatorlar shunchaki referans uchun qoldirildi (skript ishlaganda
+# ${PWD} o'rniga haqiqiy yo'l yoziladi, masalan /home/user/core/pipelines).
+# =============================================================================
+
+- pipeline.id: firewall
+  path.config: "${PWD}/pipelines/fortinet_fortigate/*.conf"
+
+- pipeline.id: updive
+  path.config: "${PWD}/pipelines/updive/*.conf"
+
+- pipeline.id: eset
+  path.config: "${PWD}/pipelines/eset/*.conf"
+
+- pipeline.id: filebeat
+  path.config: "${PWD}/pipelines/filebeat/**/*.conf"
+
+- pipeline.id: exsi
+  path.config: "${PWD}/pipelines/exsi/*.conf"
+
+- pipeline.id: poloalto
+  path.config: "${PWD}/pipelines/poloalto/*.conf"
+
+- pipeline.id: netflow
+  path.config: "${PWD}/pipelines/netflow/*.conf"
+
+- pipeline.id: eltex
+  path.config: "${PWD}/pipelines/eltex/*.conf"
+
+- pipeline.id: kerio_control
+  path.config: "${PWD}/pipelines/kerio_control/*.conf"

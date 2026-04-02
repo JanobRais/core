@@ -1,0 +1,42 @@
+# Apache Loglarini Filebeat orqali yuborish bo'yicha qo'llanma
+
+Filebeat (agent) konfiguratsiya faylida (`filebeat.yml`) quyidagi qismlarni qo'shishingiz kerak:
+
+# -------------------------------------------------------------
+# 1. Input qismi
+# -------------------------------------------------------------
+filebeat.inputs:
+
+# Apache Access Loglari uchun
+- type: log
+  enabled: true
+  paths:
+    - /var/log/apache2/access.log*
+    - /var/log/httpd/access_log*
+  fields:
+    event.dataset: apache.access
+  fields_under_root: true
+
+# Apache Error Loglari uchun
+- type: log
+  enabled: true
+  paths:
+    - /var/log/apache2/error.log*
+    - /var/log/httpd/error_log*
+  fields:
+    event.dataset: apache.error
+  fields_under_root: true
+
+# -------------------------------------------------------------
+# 2. Output qismi (Logstash ga yo'naltirish)
+# -------------------------------------------------------------
+output.logstash:
+  # Logstash server IP manzili va porti (5046 - Filebeat uchun ajratilgan port)
+  hosts: ["<LOGSTASH_IP>:5046"]
+
+# -------------------------------------------------------------
+# Muhim Eslatmalar:
+# 1. `event.dataset` maydoni juda muhim, chunki Logstash shu orqali
+#    loglarni taniydi va tegishli "apache" papkasiga yo'naltiradi.
+# 2. `fields_under_root: true` bo'lishi shart.
+# -------------------------------------------------------------

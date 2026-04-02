@@ -1,0 +1,30 @@
+Nginx loglari uchun Filebeat sozlash
+
+filebeat.yml (parcha)
+--------------------
+filebeat.inputs:
+  - type: filestream
+    id: nginx-access
+    paths:
+      - /var/log/nginx/access.log
+    fields_under_root: true
+    fields:
+      event:
+        dataset: nginx.access
+
+  - type: filestream
+    id: nginx-error
+    paths:
+      - /var/log/nginx/error.log
+    fields_under_root: true
+    fields:
+      event:
+        dataset: nginx.error
+
+output.logstash:
+  hosts: ["YOUR_LOGSTASH_HOST:5044"]
+
+Indekslash (Elasticsearch)
+-------------------------
+- Index nomi: `logs-<event.dataset>-main-YYYY.MM.dd`
+- Sizdagi dataset bo‘yicha misol: `logs-nginx.access-main-2026.01.31` yoki `logs-nginx.error-main-2026.01.31`

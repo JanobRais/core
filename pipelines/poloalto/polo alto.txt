@@ -1,0 +1,228 @@
+input {
+    syslog {
+        timezone => "America/New_York"
+        port => "5514"
+        type => "syslog"
+        tags => [ "PAN-OS_syslog" ]
+    }
+}
+
+filter {
+    if "PAN-OS_syslog" in [tags] {
+        
+        # 1. TRAFFIC Loglari (PAN-OS 10.0+ Standard Format)
+        if ([message] =~ /TRAFFIC/) {
+            csv {
+                source => "message"
+                columns => [ 
+                    "FUTURE_USE", "ReceiveTime", "SerialNumber", "Type", "Threat_ContentType", "FUTURE_USE",
+                    "GeneratedTime", "SourceIP", "DestinationIP", "NATSourceIP", "NATDestinationIP", "RuleName",
+                    "SourceUser", "DestinationUser", "Application", "VirtualSystem", "SourceZone", "DestinationZone",
+                    "InboundInterface", "OutboundInterface", "LogAction", "FUTURE_USE", "SessionID",
+                    "RepeatCount", "SourcePort", "DestinationPort", "NATSourcePort", "NATDestinationPort", "Flags",
+                    "Protocol", "Action", "Bytes", "BytesSent", "BytesReceived", "Packets", "StartTime", "ElapsedTime",
+                    "Category", "FUTURE_USE", "SequenceNumber", "ActionFlags", "SourceLocation", 
+                    "DestinationLocation", "FUTURE_USE", "PacketsSent", "PacketsReceived", "SessionEndReason",
+                    "DeviceGroupHierarchyLevel1", "DeviceGroupHierarchyLevel2", "DeviceGroupHierarchyLevel3",
+                    "DeviceGroupHierarchyLevel4", "VirtualSystemName", "DeviceName", "ActionSource", "SourceVMUUID",
+                    "DestinationVMUUID", "TunnelID_IMSI", "MonitorTag_IMEI", "ParentSessionID", "ParentStartTime",
+                    "TunnelType", "SCTPAssociationID", "SCTPChunks", "SCTPChunksSent", "SCTPChunksReceived",
+                    "RuleUUID", "HTTP2Connection", "AppFlapCount", "PolicyID", "LinkSwitches", "SDWANCluster", 
+                    "SDWANDeviceType", "SDWANClusterType", "SDWANSite", "DynamicUserGroupName", "XFFAddress", 
+                    "SourceDeviceCategory", "SourceDeviceProfile", "SourceDeviceModel", "SourceDeviceVendor", 
+                    "SourceDeviceOSFamily", "SourceDeviceOSVersion", "SourceHostname", "SourceMacAddress", 
+                    "DestinationDeviceCategory", "DestinationDeviceProfile", "DestinationDeviceModel", 
+                    "DestinationDeviceVendor", "DestinationDeviceOSFamily", "DestinationDeviceOSVersion", 
+                    "DestinationHostname", "DestinationMacAddress", "ContainerID", "PODNamespace", "PODName", 
+                    "SourceExternalDynamicList", "DestinationExternalDynamicList", "HostID", "UserDeviceSerialNumber", 
+                    "SourceDynamicAddressGroup", "DestinationDynamicAddressGroup", "SessionOwner", "HighResolutionTimestamp", 
+                    "ASliceServiceType", "ASliceDifferentiator", "ApplicationSubcategory", "ApplicationCategory", 
+                    "ApplicationTechnology", "ApplicationRisk", "ApplicationCharacteristic", "ApplicationContainer", 
+                    "TunneledApplication", "ApplicationSaaS", "ApplicationSanctionedState", "Offloaded", "FlowType", 
+                    "ClusterName", "AITraffic", "AIForwardError", "K8SClusterID", 
+                    "tcp_rtt_c2s", "tcp_rtt_s2c", "total_n_ooseq_c2s", "total_n_ooseq_s2c", 
+                    "tcp_retransit_cnt_c2s", "tcp_retransit_cnt_s2c", "tcp_zero_window_cnt_c2s", "tcp_zero_window_cnt_s2c",
+                    "SourceAdvDevID", "DestinationAdvDevID"
+                ]
+            }
+
+            mutate {
+                add_tag => [ "PAN-OS_traffic" ]
+                add_field => { "[event][kind]" => "event" }
+                add_field => { "[event][category]" => "network" }
+                add_field => { "[event][type]" => "traffic" }
+                add_field => { "[event][module]" => "panw" }
+                add_field => { "[event][dataset]" => "panw.panos" }
+            }
+        }
+
+        # 2. THREAT Loglari
+        else if ([message] =~ /THREAT/) {
+            csv {
+                source => "message"
+                columns => [ 
+                    "FUTURE_USE", "ReceiveTime", "SerialNumber", "Type", "Threat_ContentType", "FUTURE_USE",
+                    "GeneratedTime", "SourceIP", "DestinationIP", "NATSourceIP", "NATDestinationIP", "RuleName", 
+                    "SourceUser", "DestinationUser", "Application", "VirtualSystem", "SourceZone", "DestinationZone",
+                    "InboundInterface", "OutboundInterface", "LogAction", "FUTURE_USE", "SessionID",
+                    "RepeatCount", "SourcePort", "DestinationPort", "NATSourcePort", "NATDestinationPort", "Flags",
+                    "Protocol", "Action", "URL_Filename", "ThreatID", "Category", "Severity", "Direction",
+                    "SequenceNumber", "ActionFlags", "SourceLocation", "DestinationLocation", "FUTURE_USE", 
+                    "ContentType", "PCAP_ID", "FileDigest", "Cloud", "URLIndex", "UserAgent", "FileType",
+                    "X-Forwarded-For", "Referer", "Sender", "Subject", "Recipient", "ReportID",
+                    "DeviceGroupHierarchyLevel1", "DeviceGroupHierarchyLevel2", "DeviceGroupHierarchyLevel3",
+                    "DeviceGroupHierarchyLevel4", "VirtualSystemName", "DeviceName", "FUTURE_USE", "SourceVMUUID",
+                    "DestinationVMUUID", "HTTPMethod", "TunnelID_IMSI", "MonitorTag_IMEI", "ParentSessionID", 
+                    "ParentStartTime", "TunnelType", "ThreatCategory", "ContentVersion", "FUTURE_USE" , 
+                    "SCTPAssociationID", "PayloadProtocolID", "HTTPHeaders", 
+                    "URLCategoryList", "RuleUUID", "HTTP2Connection", "DynamicUserGroupName", "XFFAddress", 
+                    "SourceDeviceCategory", "SourceDeviceProfile", "SourceDeviceModel", "SourceDeviceVendor", 
+                    "SourceDeviceOSFamily", "SourceDeviceOSVersion", "SourceHostname", "SourceMacAddress", 
+                    "DestinationDeviceCategory", "DestinationDeviceProfile", "DestinationDeviceModel", 
+                    "DestinationDeviceVendor", "DestinationDeviceOSFamily", "DestinationDeviceOSVersion", 
+                    "DestinationHostname", "DestinationMacAddress", "ContainerID", "PODNamespace", "PODName", 
+                    "SourceExternalDynamicList", "DestinationExternalDynamicList", "HostID", "UserDeviceSerialNumber", 
+                    "DomainEDL", "SourceDynamicAddressGroup", "DestinationDynamicAddressGroup", "PartialHash", 
+                    "HighResolutionTimestamp", "Reason", "Justification", "ASliceServiceType", "ApplicationSubcategory", 
+                    "ApplicationCategory", "ApplicationTechnology", "ApplicationRisk", "ApplicationCharacteristic", 
+                    "ApplicationContainer", "TunneledApplication", "ApplicationSaaS", "ApplicationSanctionedState", 
+                    "CloudReportID", "ClusterName", "FlowType"
+                ]
+            }
+            
+            mutate {
+                add_tag => ["PAN-OS_threat"]
+                add_field => { "[event][kind]" => "alert" }
+                add_field => { "[event][category]" => "intrusion_detection" }
+                add_field => { "[event][type]" => "info" }
+                add_field => { "[event][module]" => "panw" }
+                add_field => { "[event][dataset]" => "panw.panos" }
+            }
+        }
+
+        # 3. Sonlarni konvertatsiya qilish (Standard)
+        mutate {
+            convert => [ "Bytes", "integer", "BytesReceived", "integer", "BytesSent", "integer", "Packets", "integer", "PacketsReceived", "integer", "PacketsSent", "integer", "ElapsedTime", "integer", "SourcePort", "integer", "DestinationPort", "integer", "NATSourcePort", "integer", "NATDestinationPort", "integer", "SequenceNumber", "long", "RepeatCount", "long" ]
+            remove_field => [ "message", "FUTURE_USE", "tcp_rtt_c2s", "tcp_rtt_s2c", "total_n_ooseq_c2s", "total_n_ooseq_s2c", "tcp_retransit_cnt_c2s", "tcp_retransit_cnt_s2c", "tcp_zero_window_cnt_c2s", "tcp_zero_window_cnt_s2c" ]
+        }
+
+        # 4. PAN-W Specific Mappings (Elastic Integratsiyasiga moslash)
+        # Bu qism ECS maydonlari bilan birga panw.panos.* maydonlarini ham yaratadi
+        mutate {
+            # --- Nusxalash (Elastic Integration Page talablari) ---
+            copy => { "RuleName" => "[panw][panos][ruleset]" }
+            copy => { "SourceZone" => "[panw][panos][source][zone]" }
+            copy => { "DestinationZone" => "[panw][panos][destination][zone]" }
+            copy => { "InboundInterface" => "[panw][panos][source][interface]" }
+            copy => { "OutboundInterface" => "[panw][panos][destination][interface]" }
+            copy => { "SessionID" => "[panw][panos][flow_id]" }
+            copy => { "SequenceNumber" => "[panw][panos][sequence_number]" }
+            copy => { "NATSourceIP" => "[panw][panos][source][nat][ip]" }
+            copy => { "NATDestinationIP" => "[panw][panos][destination][nat][ip]" }
+            copy => { "NATSourcePort" => "[panw][panos][source][nat][port]" }
+            copy => { "NATDestinationPort" => "[panw][panos][destination][nat][port]" }
+            copy => { "URL_Filename" => "[panw][panos][url][filename]" }
+            copy => { "ThreatID" => "[panw][panos][threat][id]" }
+            
+            # --- ECS Mapping (Asosiy) ---
+            rename => { "SourceIP" => "[source][ip]" }
+            rename => { "DestinationIP" => "[destination][ip]" }
+            rename => { "SourcePort" => "[source][port]" }
+            rename => { "DestinationPort" => "[destination][port]" }
+            rename => { "Protocol" => "[network][transport]" }
+            rename => { "Application" => "[network][application]" }
+            
+            # Action Mapping (Allow/Deny -> Outcome)
+            rename => { "Action" => "[event][action]" } 
+            
+            # Bytes & Packets
+            rename => { "Bytes" => "[network][bytes]" }
+            rename => { "BytesSent" => "[source][bytes]" }
+            rename => { "BytesReceived" => "[destination][bytes]" }
+            rename => { "Packets" => "[network][packets]" }
+            rename => { "PacketsSent" => "[source][packets]" }
+            rename => { "PacketsReceived" => "[destination][packets]" }
+            
+            # Observers & Rule
+            rename => { "RuleName" => "[rule][name]" }
+            rename => { "RuleUUID" => "[rule][uuid]" }
+            rename => { "DeviceName" => "[observer][hostname]" }
+            rename => { "SerialNumber" => "[observer][serial_number]" }
+            rename => { "SourceUser" => "[source][user][name]" }
+            rename => { "DestinationUser" => "[destination][user][name]" }
+            rename => { "SourceZone" => "[observer][ingress][zone]" }
+            rename => { "DestinationZone" => "[observer][egress][zone]" }
+            rename => { "InboundInterface" => "[observer][ingress][interface][name]" }
+            rename => { "OutboundInterface" => "[observer][egress][interface][name]" }
+            
+            # URL & Threats
+            rename => { "Category" => "[rule][category]" }
+            rename => { "URLCategoryList" => "[panw][panos][url_category_list]" }
+        }
+
+        # 5. Event Duration va Outcome hisoblash
+        ruby {
+            code => "
+                if event.get('ElapsedTime')
+                    # ElapsedTime sekundda keladi, ECS nanosekund talab qiladi
+                    event.set('[event][duration]', event.get('ElapsedTime') * 1000000000)
+                end
+                
+                action = event.get('[event][action]')
+                if action == 'allow'
+                    event.set('[event][outcome]', 'success')
+                    event.set('[event][type]', ['allowed', 'connection'])
+                elsif action == 'deny' or action == 'drop'
+                    event.set('[event][outcome]', 'failure')
+                    event.set('[event][type]', ['denied', 'connection'])
+                else
+                    event.set('[event][outcome]', 'unknown')
+                end
+            "
+        }
+
+        # 6. Vaqtni to'g'irlash (@timestamp)
+        date {
+            match => [ "GeneratedTime", "yyyy/MM/dd HH:mm:ss" ]
+            timezone => "Asia/Tashkent"
+            target => "@timestamp"
+        }
+        
+        date {
+            match => [ "StartTime", "yyyy/MM/dd HH:mm:ss" ]
+            timezone => "Asia/Tashkent"
+            target => "[event][start]"
+        }
+
+        # 7. GeoIP
+        if [source][ip] and [source][ip] !~ /(^127\.0\.0\.1)|(^10\.)|(^172\.1[6-9]\.)|(^172\.2[0-9]\.)|(^172\.3[0-1]\.)|(^192\.168\.)|(^169\.254\.)/ {
+            geoip {
+                source => "[source][ip]"
+                target => "[source][geo]"
+            }
+        }
+
+        if [destination][ip] and [destination][ip] !~ /(^127\.0\.0\.1)|(^10\.)|(^172\.1[6-9]\.)|(^172\.2[0-9]\.)|(^172\.3[0-1]\.)|(^192\.168\.)|(^169\.254\.)/ {
+            geoip {
+                source => "[destination][ip]"
+                target => "[destination][geo]"
+            }
+        }
+        
+        # 8. Community ID (Elastic Integratsiyasining muhim qismi)
+        fingerprint {
+            source => ["[source][ip]", "[source][port]", "[destination][ip]", "[destination][port]", "[network][transport]"]
+            target => "[network][community_id]"
+            method => "SHA1"
+            key => "community-id-v1"
+            concatenate_sources => true
+        }
+    }
+}
+
+output {
+    elasticsearch {
+        hosts => ["localhost:9200"]
+        index => "logs-panw.panos-%{+YYYY.MM.dd}"
+    }
+}

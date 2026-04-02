@@ -1,0 +1,65 @@
+# Filebeat konfiguratsiyasi Apache uchun (Qo'llanma)
+
+Aynan shu konfiguratsiyani `filebeat.yml` fayliga qo'shishingiz kerak.
+Eng muhim qismi - bu `fields` bo'limi, chunki Logstash aynan shu maydonlarga qarab loglarni taniydi.
+
+# =========================================================
+# 1. INPUT SOZLAMALARI
+# =========================================================
+filebeat.inputs:
+
+# ---------------------------------------------------------
+# A. Apache Access Loglari
+# ---------------------------------------------------------
+- type: log
+  enabled: true
+  paths:
+    # Sizning tizimingizdagi Apache access log manzili
+    - /var/log/apache2/access.log*
+    - /var/log/httpd/access_log*
+    # Windows uchun:
+    # - C:\Program Files\Apache Group\Apache2\logs\access.log*
+  
+  # MUHIM: Metadata (Logstash uchun)
+  fields:
+    event.dataset: apache.access
+  fields_under_root: true
+
+# ---------------------------------------------------------
+# B. Apache Error Loglari
+# ---------------------------------------------------------
+- type: log
+  enabled: true
+  paths:
+    # Sizning tizimingizdagi Apache error log manzili
+    - /var/log/apache2/error.log*
+    - /var/log/httpd/error_log*
+    # Windows uchun:
+    # - C:\Program Files\Apache Group\Apache2\logs\error.log*
+  
+  # MUHIM: Metadata (Logstash uchun)
+  fields:
+    event.dataset: apache.error
+  fields_under_root: true
+
+
+# =========================================================
+# 2. OUTPUT SOZLAMALARI (Logstashga yuborish)
+# =========================================================
+output.logstash:
+  # Logstash serverning IP manzili va porti
+  # Eslatma: Biz Apache uchun 5046 (Filebeat umumiy) portini ishlatyapmiz.
+  hosts: ["<LOGSTASH_IP>:5046"]
+
+# =========================================================
+# QO'SHIMCHA MA'LUMOTLAR
+# =========================================================
+# 1. `event.dataset`: Bu maydon Logstashdagi `if [event][dataset] == "apache.access"`
+#    shartini ishga tushiradi. Agar bu yozilmasa, loglar "unknown" deb belgilanib qolishi mumkin.
+#
+# 2. `fields_under_root: true`: Bu juda muhim! Bu bo'lmasa, `event.dataset` maydoni 
+#    `fields.event.dataset` bo'lib tushadi va bizning filtrlarimiz ishlamaydi.
+#
+# 3. Agar sizda Apache moduli yoqilgan bo'lsa (`filebeat modules enable apache`),
+#    u holda bu `filebeat.inputs` qismini yozish shart emas. Modul o'zi `event.dataset`ni
+#    to'g'ri qo'yib yuboradi. Lekin Logstash output baribir kerak.

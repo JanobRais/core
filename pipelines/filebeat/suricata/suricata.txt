@@ -1,0 +1,55 @@
+# Filebeat konfiguratsiyasi Suricata uchun (Qo'llanma)
+
+Suricata loglarini (ayniqsa `eve.json` formatdagi) Filebeat orqali Logstashga yuborish uchun 
+`filebeat.yml` fayliga quyidagi sozlamalarni qo'shing.
+
+# =========================================================
+# 1. INPUT SOZLAMALARI
+# =========================================================
+filebeat.inputs:
+
+# ---------------------------------------------------------
+# A. Suricata EVE JSON Loglari
+# ---------------------------------------------------------
+- type: log
+  enabled: true
+  paths:
+    # Suricata EVE log fayli manzili.
+    # Linux (odatda):
+    - /var/log/suricata/eve.json
+    # Windows:
+    # - C:\Program Files\Suricata\log\eve.json
+  
+  # Logstashga JSON deb bildirish shart emas, chunki biz Logstashda
+  # o'zimiz parse qilyapmiz (string sifatida olib).
+
+  # MUHIM: Metadata (Logstash routing uchun)
+  fields:
+    event.dataset: suricata.eve
+  
+  # "fields" ichidagi ma'lumotlarni ildizga (root) ko'tarish.
+  # Bu bo'lmasa, [fields][event][dataset] bo'lib qoladi.
+  fields_under_root: true
+
+
+# =========================================================
+# 2. OUTPUT SOZLAMALARI (Logstashga yuborish)
+# =========================================================
+output.logstash:
+  # Logstash serverning IP manzili va porti
+  # Eslatma: Biz Suricata uchun ham 5046 (Filebeat umumiy) portini ishlatyapmiz.
+  hosts: ["<LOGSTASH_IP>:5046"]
+
+# =========================================================
+# QO'SHIMCHA MA'LUMOTLAR
+# =========================================================
+# 1. `event.dataset: suricata.eve`: 
+#    Logstashdagi `40-routing.conf` fayli aynan shu qiymatga qarab:
+#    - `suricata` tegini qo'shadi.
+#    - `[event][module] = "suricata"` maydonini qo'shadi.
+#    Bu esa o'z navbatida `60-suricata.conf` filtrini ishga tushiradi.
+#
+# 2. JSON Parsing: 
+#    Filebeatning o'zida `json.keys_under_root: true` qilish SHART EMAS.
+#    Biz Logstashda baribir `message` maydonini o'qib, uni parse qilyapmiz 
+#    va `event.original` ga saqlayapmiz. Logni string holida yuborganingiz ma'qul.

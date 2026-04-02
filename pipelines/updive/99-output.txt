@@ -1,0 +1,69 @@
+output {
+  if [@metadata][updive_type] == "audit" or [agent][type] == "updive-audit" or [agent][type] == "auditbeat" {
+    elasticsearch {
+      hosts => ["${ELASTICSEARCH_HOSTS:http://10.10.10.60:9200}"]
+      user => "${ELASTICSEARCH_USER:elastic}"
+      password => "${ELASTICSEARCH_PASSWORD:elasticpassword}"
+      action => "index"
+      data_stream => false
+      index => "updive-audit-%{+YYYY.MM.dd}"
+      ecs_compatibility => v8
+      manage_template => false
+    }
+  } else if [@metadata][updive_type] == "metric" or [agent][type] == "updive-metric" or [agent][type] == "metricbeat" {
+    elasticsearch {
+      hosts => ["${ELASTICSEARCH_HOSTS:http://10.10.10.60:9200}"]
+      user => "${ELASTICSEARCH_USER:elastic}"
+      password => "${ELASTICSEARCH_PASSWORD:elasticpassword}"
+      action => "index"
+      data_stream => false
+      index => "updive-metric-%{+YYYY.MM.dd}"
+      ecs_compatibility => v8
+      manage_template => false
+    }
+  } else if [@metadata][updive_type] == "file" or [agent][type] == "updive-file" or [agent][type] == "filebeat" {
+    elasticsearch {
+      hosts => ["${ELASTICSEARCH_HOSTS:http://10.10.10.60:9200}"]
+      user => "${ELASTICSEARCH_USER:elastic}"
+      password => "${ELASTICSEARCH_PASSWORD:elasticpassword}"
+      action => "index"
+      data_stream => false
+      index => "updive-file-%{+YYYY.MM.dd}"
+      ecs_compatibility => v8
+      manage_template => false
+    }
+} else if [@metadata][updive_type] == "heart" or [agent][type] == "updive-heart" or [agent][type] == "heartbeat" or [type] == "updive-heart" or [type] =~ /^heartbeat/ or [monitor][id] or [monitor][name] or [monitor][status] {
+    elasticsearch {
+      hosts => ["${ELASTICSEARCH_HOSTS:http://10.10.10.60:9200}"]
+      user => "${ELASTICSEARCH_USER:elastic}"
+      password => "${ELASTICSEARCH_PASSWORD:elasticpassword}"
+      action => "index"
+      data_stream => false
+      index => "updive-heart-%{+YYYY.MM.dd}"
+      ecs_compatibility => v8
+      manage_template => false
+    }
+  } else if [@metadata][updive_type] == "win" or [agent][type] == "winlogbeat" or [agent][type] == "updive-win" {
+    elasticsearch {
+      hosts => ["${ELASTICSEARCH_HOSTS:http://10.10.10.60:9200}"]
+      user => "${ELASTICSEARCH_USER:elastic}"
+      password => "${ELASTICSEARCH_PASSWORD:elasticpassword}"
+      action => "index"
+      data_stream => false
+      index => "winlogbeat-%{+YYYY.MM.dd}"
+      ecs_compatibility => v8
+      manage_template => false
+    }
+  } else {
+    elasticsearch {
+      hosts => ["${ELASTICSEARCH_HOSTS:http://10.10.10.60:9200}"]
+      user => "${ELASTICSEARCH_USER:elastic}"
+      password => "${ELASTICSEARCH_PASSWORD:elasticpassword}"
+      action => "index"
+      data_stream => false
+      index => "misc-%{+YYYY.MM.dd}"
+      ecs_compatibility => v8
+      manage_template => false
+    }
+  }
+}
