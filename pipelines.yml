@@ -12,28 +12,28 @@
 # =============================================================================
 
 - pipeline.id: firewall
-  path.config: "${PWD}/pipelines/fortinet_fortigate/*.conf"
+  path.config: "/etc/logstash/core/pipelines/fortinet_fortigate/*.conf"
 
 - pipeline.id: updive
-  path.config: "${PWD}/pipelines/updive/*.conf"
+  path.config: "/etc/logstash/core/pipelines/updive/*.conf"
 
 - pipeline.id: eset
-  path.config: "${PWD}/pipelines/eset/*.conf"
+  path.config: "/etc/logstash/core/pipelines/eset/*.conf"
 
 - pipeline.id: filebeat
-  path.config: "${PWD}/pipelines/filebeat/**/*.conf"
+  path.config: "/etc/logstash/core/pipelines/filebeat/**/*.conf"
 
 - pipeline.id: exsi
-  path.config: "${PWD}/pipelines/exsi/*.conf"
+  path.config: "/etc/logstash/core/pipelines/exsi/*.conf"
 
 - pipeline.id: poloalto
-  path.config: "${PWD}/pipelines/poloalto/*.conf"
+  path.config: "/etc/logstash/core/pipelines/poloalto/*.conf"
 
 - pipeline.id: netflow
-  path.config: "${PWD}/pipelines/netflow/*.conf"
+  path.config: "/etc/logstash/core/pipelines/netflow/*.conf"
 
 - pipeline.id: eltex
-  path.config: "${PWD}/pipelines/eltex/*.conf"
+  path.config: "/etc/logstash/core/pipelines/eltex/*.conf"
 
 - pipeline.id: kerio_control
-  path.config: "${PWD}/pipelines/kerio_control/*.conf"
+  path.config: "/etc/logstash/core/pipelines/kerio_control/*.conf"
